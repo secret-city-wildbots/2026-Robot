@@ -2,6 +2,7 @@ package frc.robot.Actors.Subsystems.Shooter;
 
 // Import WPILib Libraries
 import edu.wpi.first.math.MathUtil;
+import edu.wpi.first.wpilibj.RobotBase;
 import edu.wpi.first.wpilibj.RobotState;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 
@@ -24,6 +25,10 @@ public class Shooter extends SubsystemBase {
     public Motor leadMotor;   // Motor to control the shooter (all commands come to this motor)
     public Motor followMotor; // Motor to control the shooter (this motor will just copy the lead motor)
     private Motor hoodMotor;        // Motor to control the hood of the shooter (angle the ball exits)
+
+    // Last commanded setpoints (the simulation shoots with these, there is no motor physics in sim)
+    private double targetRPS = 0.0;
+    private double targetHoodDegrees = ShooterConstants.minDegree;
 
 
     public Shooter() {
@@ -69,6 +74,7 @@ public class Shooter extends SubsystemBase {
     public void setRPS(double rps) {
         // Send the output to the motor
         //if (Robot.shooterEnabled) {
+            targetRPS = rps;
             leadMotor.vel(rps);
         //}
     }
@@ -78,16 +84,27 @@ public class Shooter extends SubsystemBase {
      */
     public void stop() {
         // Send the output to the motor
+        targetRPS = 0.0;
         leadMotor.vel(0.0);
     }
 
     /**
-     * Get current RPS from internal encoder
-     * 
+     * Get current RPS from internal encoder (in simulation, the flywheel is always at its target)
+     *
      * @return double (rps of the motors)
      */
     public double getRPS() {
-        return leadMotor.vel();
+        return RobotBase.isSimulation() ? targetRPS : leadMotor.vel();
+    }
+
+    /** @return the last commanded flywheel RPS */
+    public double getTargetRPS() {
+        return targetRPS;
+    }
+
+    /** @return the last commanded hood angle in degrees */
+    public double getTargetHoodAngle() {
+        return targetHoodDegrees;
     }
 
     public double getLeadTemp() {
@@ -101,7 +118,7 @@ public class Shooter extends SubsystemBase {
     }
 
     public double getPos() {
-        return motorRotationsToDegrees(hoodMotor.pos());
+        return RobotBase.isSimulation() ? targetHoodDegrees : motorRotationsToDegrees(hoodMotor.pos());
     }
 
     /**
@@ -111,6 +128,7 @@ public class Shooter extends SubsystemBase {
      */
     public void setHoodAngle(double degrees) {
         degrees = MathUtil.clamp(degrees, ShooterConstants.minDegree, ShooterConstants.maxDegree);
+        targetHoodDegrees = degrees;
         double motorRotations = degreesToMotorRotations(degrees);
         hoodMotor.pos(motorRotations);
     }

@@ -5,6 +5,7 @@
 package frc.robot;
 
 import edu.wpi.first.math.geometry.Translation2d;
+import edu.wpi.first.math.geometry.Translation3d;
 import edu.wpi.first.math.util.Units;
 
 /**
@@ -92,7 +93,21 @@ public final class Constants {
 
     public static final Translation2d turretPos = new Translation2d(-0.133,-0.133);
   }
-  
+
+  public static class BasketballConstants {
+    // Court is 84 x 50 ft, in WPILib blue-origin field coordinates (measured from the AdvantageScope court model)
+    public static final double courtLength_m = 25.6032;
+    public static final double courtWidth_m = 15.24;
+
+    // Center of the front face of each backboard (the aim point). Each board spans y 6.756-8.484 m, z 2.823-3.782 m
+    public static final Translation3d blueBackboard = new Translation3d(1.226, 7.62, 3.30);
+    public static final Translation3d redBackboard = new Translation3d(24.378, 7.62, 3.30);
+
+    // Center of each rim, 0.33 m radius
+    public static final Translation3d blueRim = new Translation3d(1.600, 7.62, 3.004);
+    public static final Translation3d redRim = new Translation3d(24.003, 7.62, 3.004);
+  }
+
   public static class DrivetrainConstants {
     // Robot Dimensions
     public static final double robotLength_X_in = 29.0;

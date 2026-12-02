@@ -2,6 +2,7 @@ package frc.robot.Actors.Subsystems.Shooter;
 
 // Import WPILib Libraries
 import edu.wpi.first.math.geometry.Rotation2d;
+import edu.wpi.first.wpilibj.RobotBase;
 import edu.wpi.first.wpilibj.RobotState;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
@@ -85,13 +86,21 @@ public class Turret extends SubsystemBase {
     public void setForwardLimit(boolean state) {
         this.motor.configTFX.HardwareLimitSwitch.ForwardLimitEnable = state;
         this.motor.applyConfig();
-    } 
+    }
+
+    /**
+     * Turret motor position in rotations. There is no motor physics in simulation,
+     * so there the turret is always at its target.
+     */
+    private double motorRotations() {
+        return RobotBase.isSimulation() ? desired_mRot : this.motor.pos();
+    }
 
     /**
      * @return the turret position in degrees
      */
     public double getTurretDegrees() {
-        return this.motor.pos() / TurretConstants.turretGearRatio * 360.0; // Convert rotations to degrees
+        return motorRotations() / TurretConstants.turretGearRatio * 360.0; // Convert rotations to degrees
     }
 
     /**
@@ -116,7 +125,7 @@ public class Turret extends SubsystemBase {
         //                 / 100.0)
         //         + " : " +
         //         (Math.round(motor.motorTFX.getClosedLoopOutput().getValueAsDouble() * 100) / 100.0));
-        double current = this.motor.pos()/TurretConstants.turretGearRatio*360;
+        double current = motorRotations()/TurretConstants.turretGearRatio*360;
 
         double desired_deg = angle.plus(new Rotation2d(0.0)).getDegrees()%360; //?
         if (desired_deg < 0) desired_deg+=360;
@@ -171,7 +180,7 @@ public class Turret extends SubsystemBase {
 
     @Override
     public void periodic() {
-        double offAngle = (Math.abs(desired_mRot-this.motor.pos())/TurretConstants.turretGearRatio*360.0)%360;
+        double offAngle = (Math.abs(desired_mRot-motorRotations())/TurretConstants.turretGearRatio*360.0)%360;
         while (offAngle < 0.0) {
             offAngle+=360;
         }

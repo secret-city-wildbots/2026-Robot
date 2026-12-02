@@ -57,15 +57,17 @@ public class AimAtHubCommand extends Command {
         //System.out.println("Turret Angle (?): " + shot.yaw.getDegrees());
         //System.out.println("Turret Motor (?): " + shot.yaw.getRotations());
 
-        if (((x > 3.5 && x < 5.7) || //?
-        (x < 16.5-3.5 && x > 16.5-5.7)) &&
-        (y > 6.8 || y < 1.2)) {
-            this.shooter.setHoodAngle(0);
-            this.shooter.setRPS(0);
-        } else {
+        // trench auto-stow disabled: there are no trenches on the basketball court, and the old
+        // zone (x 3.5-5.7, y > 6.8) covers prime shooting spots in front of the blue hoop
+        // if (((x > 3.5 && x < 5.7) || //?
+        // (x < 16.5-3.5 && x > 16.5-5.7)) &&
+        // (y > 6.8 || y < 1.2)) {
+        //     this.shooter.setHoodAngle(0);
+        //     this.shooter.setRPS(0);
+        // } else {
             this.shooter.setHoodAngle(shot.tilt.getDegrees());
             this.shooter.setRPS(shot.velocity_rPs);
-        }
+        // }
         // Only use execute if we have dynamically changing speeds. This is called each loop (~20ms).
         // So if we have just a constant speed, use initialize to avoid spamming the canbus network.
     }

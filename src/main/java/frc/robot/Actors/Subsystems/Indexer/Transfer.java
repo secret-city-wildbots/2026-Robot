@@ -15,6 +15,7 @@ public class Transfer extends SubsystemBase {
 
     // Define variables
     public Motor motor; // Motor to control the transfer
+    private boolean feeding = false; // Commanded to push balls into the shooter (used by the simulation)
     
     // Beam break + BPS tracking
     private DigitalInput bpsBeamBreak;
@@ -68,6 +69,7 @@ public class Transfer extends SubsystemBase {
      */
     public void set(double percent) {
         // Send the output to the motor
+        feeding = percent > 0;
         motor.dc(percent);
     }
 
@@ -77,6 +79,7 @@ public class Transfer extends SubsystemBase {
      */
     public void setRPS(double rps) {
         // Send the output to the motor
+        feeding = rps > 0;
         motor.vel(rps);
     }
 
@@ -85,7 +88,13 @@ public class Transfer extends SubsystemBase {
      */
     public void stop() {
         // Send the output to the motor
+        feeding = false;
         motor.vel(0.0);
+    }
+
+    /** @return true if the transfer was last commanded to push balls into the shooter */
+    public boolean isFeeding() {
+        return feeding;
     }
 
     /**

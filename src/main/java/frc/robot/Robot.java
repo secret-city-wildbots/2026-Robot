@@ -5,7 +5,10 @@
 package frc.robot;
 
 // Import WPI Libraries
+import edu.wpi.first.wpilibj.RobotBase;
 import edu.wpi.first.wpilibj.TimedRobot;
+import org.ironmaple.simulation.SimulatedArena;
+import frc.robot.Utils.simulation.BasketballArena;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import edu.wpi.first.math.VecBuilder;
@@ -44,6 +47,13 @@ public class Robot extends TimedRobot {
    * for any initialization code.
    */
   public Robot() {
+    // Swap maple-sim's default FRC field for the basketball court. This must happen before
+    // RobotContainer builds the drivetrain, which registers itself with the arena.
+    if (RobotBase.isSimulation()) {
+      SimulatedArena.overrideInstance(new BasketballArena());
+      SimulatedArena.getInstance().resetFieldForAuto();
+    }
+
     // Instantiate our RobotContainer. This will perform all our button bindings,
     // and put our
     // autonomous chooser on the dashboard.
@@ -181,5 +191,6 @@ public class Robot extends TimedRobot {
 
   @Override
   public void simulationPeriodic() {
+    m_robotContainer.basketballSim.periodic();
   }
 }

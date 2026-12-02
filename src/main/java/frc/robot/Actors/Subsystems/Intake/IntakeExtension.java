@@ -17,6 +17,7 @@ public class IntakeExtension extends SubsystemBase {
 
     // Define variables
      private Motor motor; // Motor to control the intake extension position
+     private double targetDegrees = IntakeConstants.minDegree; // Last commanded position
 
     public IntakeExtension() {
         // Configure the intake extension motor
@@ -40,6 +41,8 @@ public class IntakeExtension extends SubsystemBase {
     }
 
     public double getPos() {
+        // There is no motor physics in simulation, so there the intake is always at its target
+        if (RobotBase.isSimulation()) return targetDegrees;
         return this.motor.pos() / IntakeConstants.extensionGearRatio * 360.0;
     }
 
@@ -66,6 +69,7 @@ public class IntakeExtension extends SubsystemBase {
      */
     public void setIntakePos(double degrees) {
         degrees = MathUtil.clamp(degrees, IntakeConstants.minDegree, IntakeConstants.maxDegree);
+        targetDegrees = degrees;
         double motorRotations = degreesToMotorRotations(degrees);
         motor.posMM(motorRotations);
     }

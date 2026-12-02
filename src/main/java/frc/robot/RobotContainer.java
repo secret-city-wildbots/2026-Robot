@@ -30,6 +30,8 @@ import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.wpilibj.PowerDistribution;
+import edu.wpi.first.wpilibj.RobotBase;
+import frc.robot.Utils.simulation.BasketballSim;
 import edu.wpi.first.wpilibj2.command.WaitCommand;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
@@ -104,6 +106,11 @@ public class RobotContainer {
     public final IntakeExtension intakeExtension = new IntakeExtension();
     private final Shooter shooter = new Shooter(); 
     private final Turret turret = new Turret();
+
+    // Fuel intake/shooting on the basketball court, simulation only (null on the real robot)
+    public final BasketballSim basketballSim = RobotBase.isSimulation()
+        ? new BasketballSim(drivetrain, intake, intakeExtension, transfer, shooter, turret)
+        : null;
 
     private final PowerDistribution pdh = new PowerDistribution();
 
@@ -283,6 +290,8 @@ public class RobotContainer {
 
         // TODO: Enable logger
         //drivetrain.registerTelemetry(logger::telemeterize);
+        // Publish DriveState/* to NetworkTables in sim so AdvantageScope can show the robot
+        if (RobotBase.isSimulation()) drivetrain.registerTelemetry(logger::telemeterize);
         joystick.leftBumper().toggleOnTrue(new IntakeSequence(intake, intakeExtension));
 
         joystick.leftTrigger(0.4).whileTrue(Commands.runEnd(

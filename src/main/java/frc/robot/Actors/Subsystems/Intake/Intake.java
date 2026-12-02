@@ -17,6 +17,7 @@ public class Intake extends SubsystemBase {
     // Define variables
     public Motor motor; // Motor to control the intake position
     public Motor motorFollow; // Motor to control the intake position
+    private boolean running = false; // Rollers commanded to pull balls in (used by the simulation)
 
     public Intake() {
         // Configure the intake motor
@@ -48,13 +49,21 @@ public class Intake extends SubsystemBase {
      */
     public void set(double percent) {
         // Send the output to the motor
+        running = percent > 0;
         motor.dc(percent);
     }
 
     public void intake() {
+        running = true;
         motor.vel(IntakeConstants.intake_rps);
     }
     public void stop() {
+        running = false;
         motor.vel(0.0);
+    }
+
+    /** @return true if the rollers were last commanded to pull balls in */
+    public boolean isRunning() {
+        return running;
     }
 }
