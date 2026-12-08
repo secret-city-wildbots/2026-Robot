@@ -37,23 +37,9 @@ public class AimAtHubTurret extends Command {
     @Override
     public void execute() {
         Shot shot = Robot.shot;
-        //System.out.println("Shooter Hood Angle (degrees): " + shot.tilt.getDegrees());
-        //System.out.println("Shooter Speed (mPs): " + shot.velocity_mPs / (ShooterConstants.wheelRadius_m * Math.PI * 2));
-        //System.out.println("Turret Angle (?): " + shot.yaw);
-        //System.out.println("Turret Angle (?): " + shot.yaw.getDegrees());
-        //System.out.println("Turret Motor (?): " + shot.yaw.getRotations());
-
-        // trench auto-stow //?
-        // if (((x > 3.7 && x < 5.5) || //?
-        // (x > 16-3.7 && x < 16-5.5)) &&
-        // (y > 6.8 || y < 1.2)) {
-        //     this.shooter.setHoodAngle(0);
-        //     this.shooter.setRPS(0);
-        // } else {
-        this.turret.setTargetAngle(shot.yaw);
-       // }
-        // Only use execute if we have dynamically changing speeds. This is called each loop (~20ms).
-        // So if we have just a constant speed, use initialize to avoid spamming the canbus network.
+        if (shot != null) {
+            turret.setTargetAngle(shot.yaw);
+        }
     }
 
     @Override

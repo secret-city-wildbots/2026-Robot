@@ -87,6 +87,9 @@ public class RobotContainer {
     private final SwerveRequest.FieldCentric drive = new SwerveRequest.FieldCentric()
         .withDeadband(MaxSpeed * 0.1).withRotationalDeadband(MaxAngularRate * 0.1) // Add a 10% deadband
         .withDriveRequestType(DriveRequestType.OpenLoopVoltage); // Use open-loop control for drive motors
+    private final SwerveRequest.RobotCentric singleTagDrive = new SwerveRequest.RobotCentric()
+        .withDeadband(MaxSpeed * 0.1).withRotationalDeadband(MaxAngularRate * 0.1)
+        .withDriveRequestType(DriveRequestType.OpenLoopVoltage);
     private final SwerveRequest.SwerveDriveBrake brake = new SwerveRequest.SwerveDriveBrake();
     private final SwerveRequest.PointWheelsAt point = new SwerveRequest.PointWheelsAt();
 
@@ -114,7 +117,7 @@ public class RobotContainer {
 
     private final PowerDistribution pdh = new PowerDistribution();
 
-    public final Dashboard dashboard;
+    //public final Dashboard dashboard;
 
     public SlewRateLimiter shotSmoothingx;
     public SlewRateLimiter shotSmoothingy;
@@ -161,7 +164,7 @@ public class RobotContainer {
     private boolean dashboardArmed = false;
     
     public RobotContainer() {
-        dashboard = new Dashboard(drivetrain, shooter, indexer, transfer, turret, intake, intakeExtension, pdh, autoChosen);
+        //dashboard = new Dashboard(drivetrain, shooter, indexer, transfer, turret, intake, intakeExtension, pdh, autoChosen);
 
         shotSmoothingx = new SlewRateLimiter(4.0);
         shotSmoothingy = new SlewRateLimiter(4.0);
@@ -227,16 +230,18 @@ public class RobotContainer {
                     double inputX = joystick.getLeftY();
                     double inputY = joystick.getLeftX();
                     double inputH = joystick.getRightX();
-                    if (joystick.getRightTriggerAxis() > 0.4 && dashboard.shotSmoothing) {
-                        System.out.println("shot smoothing active");
-                        return drive.withVelocityX(shotSmoothingx.calculate(-JoystickScaler.scaleStrafe(inputX) * MaxSpeed * 0.3)) // Drive forward with negative Y (forward)
-                        .withVelocityY(shotSmoothingy.calculate(-JoystickScaler.scaleStrafe(inputY) * MaxSpeed * 0.3)) // Drive left with negative X (left)
-                        .withRotationalRate(shotSmoothingh.calculate(-JoystickScaler.scaleStrafe(inputH) * MaxAngularRate * 0.5)); // Drive counterclockwise with negative X (left)
-                    } else {
-                        return drive.withVelocityX(-JoystickScaler.scaleStrafe(inputX) * MaxSpeed) // Drive forward with negative Y (forward)
-                        .withVelocityY(-JoystickScaler.scaleStrafe(inputY) * MaxSpeed) // Drive left with negative X (left)
-                        .withRotationalRate(-JoystickScaler.scaleRotate(inputH) * MaxAngularRate); // Drive counterclockwise with negative X (left)
+                    boolean smooth = joystick.getRightTriggerAxis() > 0.4;// && dashboard.shotSmoothing;
+                    double x = -JoystickScaler.scaleStrafe(inputX) * MaxSpeed;
+                    double y = -JoystickScaler.scaleStrafe(inputY) * MaxSpeed;
+                    double omega = -JoystickScaler.scaleRotate(inputH) * MaxAngularRate;
+                    if (smooth) {
+                        x = shotSmoothingx.calculate(x * 0.3);
+                        y = shotSmoothingy.calculate(y * 0.3);
+                        omega = shotSmoothingh.calculate(-JoystickScaler.scaleStrafe(inputH) * MaxAngularRate * 0.5);
                     }
+                    return Robot.SINGLE_TAG_MODE
+                        ? singleTagDrive.withVelocityX(x).withVelocityY(y).withRotationalRate(omega)
+                        : drive.withVelocityX(x).withVelocityY(y).withRotationalRate(omega);
                 }
             })
         );
@@ -282,7 +287,9 @@ public class RobotContainer {
         joystick.start().and(joystick.x()).whileTrue(drivetrain.sysIdQuasistatic(Direction.kReverse));*/
         
         // reset the field-centric heading on left bumper press
-        joystick.povLeft().onTrue(drivetrain.runOnce(() -> drivetrain.seedFieldCentric()));
+        if (!Robot.SINGLE_TAG_MODE) {
+            joystick.povLeft().onTrue(drivetrain.runOnce(() -> drivetrain.seedFieldCentric()));
+        }
 
         //joystick.povUp().toggleOnTrue(new LockTurret(turret));
 
@@ -414,6 +421,7 @@ public class RobotContainer {
 
 
     public Command getAutonomousCommand() {
+        if (Robot.SINGLE_TAG_MODE) return Commands.none();
         /*
          * Run the auto armed in the dashboard's "Autos" tab.
          *

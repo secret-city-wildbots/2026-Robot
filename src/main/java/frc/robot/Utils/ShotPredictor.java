@@ -113,6 +113,65 @@ public class ShotPredictor {
         return shot;
     }
 
+    // Limit the WVROX baseline to the distances bracketed by its named shot presets.
+    private static final double MIN_TAG_SHOT_METERS = 1.0;
+    private static final double MAX_TAG_SHOT_METERS = 5.14;
+    private static final double HUB_OPENING_HEIGHT_METERS = 1.8288; // REBUILT game manual, 72 inches
+    private static final double MAX_OFFSET_FLYWHEEL_RPS = 65.0;
+
+    public static Shot predictRelative(SingleTagVision.AimPoint target, ChassisSpeeds robotVelocity) {
+        double z = target.position().getZ();
+        if (target.useMeasuredHeight() && (!Double.isFinite(z) || z < 0)) return null;
+        return predictRelative(target.position().toTranslation2d(), robotVelocity,
+            target.useMeasuredHeight() ? z - HUB_OPENING_HEIGHT_METERS : 0);
+    }
+
+    /** Uses the WVROX hub calibration with tag-relative geometry, not a field pose. */
+    public static Shot predictRelative(Translation2d target, ChassisSpeeds robotVelocity) {
+        return predictRelative(target, robotVelocity, 0);
+    }
+
+    private static Shot predictRelative(Translation2d target, ChassisSpeeds robotVelocity, double heightDelta) {
+        Translation2d delta = target.minus(TurretConstants.turretPos);
+        double distance = delta.getNorm();
+        if (!isTagShotDistance(distance)) return null;
+
+        Shot shot = new Shot();
+        shot.airtime_s = getAirtime(distance);
+        delta = delta.minus(new Translation2d(robotVelocity.vxMetersPerSecond,
+            robotVelocity.vyMetersPerSecond).times(shot.airtime_s));
+        shot.distance_m = delta.getNorm();
+        if (!isTagShotDistance(shot.distance_m)) return null;
+        shot.yaw = delta.getAngle();
+        double d = shot.distance_m;
+        // These curves are from the WVROX hub shot (non-lob path).
+        double hoodDegrees = 90.0 - Math.min(Math.pow(0.475086, d - 4.67884) + 63.0 - 1.37205 * d, 75.0);
+        hoodDegrees = MathUtil.clamp(hoodDegrees, ShooterConstants.minDegree, ShooterConstants.maxDegree);
+        double hubRps = Math.exp(0.538625 * (d - 0.585831)) + 47.30162;
+        double rps = hubRps;
+        if (heightDelta != 0) {
+            // Keep the empirical hub shot's flight time/horizontal speed. Over that same
+            // time gravity cancels in the difference, so only vertical travel changes by delta Z.
+            double hubRiseWithoutGravity = d / Math.tan(Math.toRadians(hoodDegrees));
+            double adjustedRise = hubRiseWithoutGravity + heightDelta;
+            hoodDegrees = Math.toDegrees(Math.atan2(d, adjustedRise));
+            rps *= Math.hypot(d, adjustedRise) / Math.hypot(d, hubRiseWithoutGravity);
+            if (hoodDegrees < ShooterConstants.minDegree || hoodDegrees > ShooterConstants.maxDegree
+                    || rps > MAX_OFFSET_FLYWHEEL_RPS) return null;
+        }
+        shot.tilt = Rotation2d.fromDegrees(hoodDegrees);
+        shot.velocity_rPs = rps;
+        distancePub.set(shot.distance_m);
+        equationRPSPub.set(shot.velocity_rPs);
+        commandedRPSPub.set(shot.velocity_rPs);
+        hoodPub.set(shot.tilt.getDegrees());
+        return shot;
+    }
+
+    private static boolean isTagShotDistance(double distance) {
+        return distance >= MIN_TAG_SHOT_METERS && distance <= MAX_TAG_SHOT_METERS;
+    }
+
     /**
      * Flywheel RPS (motor 46, follower 47) for a shot at the backboard center, tuned in the basketball sim.
      * Fit from about 1-9 m; it flattens out and drops past ~14 m, so don't trust it beyond the tuned range.

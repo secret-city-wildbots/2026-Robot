@@ -19,6 +19,7 @@ import edu.wpi.first.math.util.Units;
 // Import Limelight Utils
 import frc.robot.Utils.LimelightHelpers;
 import frc.robot.Utils.ShotPredictor;
+import frc.robot.Utils.SingleTagVision;
 import frc.robot.Utils.ShotPredictor.Shot;
 import frc.robot.Actors.Vision;
 import frc.robot.Constants.TurretConstants;
@@ -37,6 +38,8 @@ public class Robot extends TimedRobot {
   private final RobotContainer m_robotContainer;
   public static boolean shooterEnabled = false;
   private final Vision vision;
+  private final SingleTagVision singleTagVision;
+  public static final boolean SINGLE_TAG_MODE = true;
   public static final boolean test = false; //?
   public static final boolean defense = false;//?
   public static final boolean noTags = false;
@@ -66,7 +69,8 @@ public class Robot extends TimedRobot {
     // Setup vision with the suppliers from the drivetrain (heading and rotation
     // (rps))
     // This allows each limelight to be as accurate as possible when being setup
-    vision = new Vision(
+    singleTagVision = SINGLE_TAG_MODE ? new SingleTagVision() : null;
+    vision = SINGLE_TAG_MODE ? null : new Vision(
       () -> m_robotContainer.drivetrain.getState().Pose.getRotation().getDegrees(),
       () -> Units.radiansToRotations(m_robotContainer.drivetrain.getState().Speeds.omegaRadiansPerSecond),
       () -> m_robotContainer.drivetrain.getPose(),
@@ -76,51 +80,29 @@ public class Robot extends TimedRobot {
 
   @Override
   public void robotPeriodic() {
-    // Runs the Scheduler. This is responsible for polling buttons, adding
-    // newly-scheduled
-    // commands, running already-scheduled commands, removing finished or
-    // interrupted commands,
-    // and running subsystem periodic() methods. This must be called from the
-    // robot's periodic
-    // block in order for anything in the Command-based framework to work.
-    CommandScheduler.getInstance().run();
-
-    
-    shot = ShotPredictor.predict(m_robotContainer.drivetrain::getPose, () -> { //?
-          var state = m_robotContainer.drivetrain.getState();
-          return ChassisSpeeds.fromRobotRelativeSpeeds(
-              state.Speeds,
-              state.Pose.getRotation()
-          );
+    // Publish this loop's shot before commands run so a lost tag stops feeding immediately.
+    if (SINGLE_TAG_MODE) {
+      shot = singleTagVision.readTarget()
+          .map(target -> ShotPredictor.predictRelative(target,
+              m_robotContainer.drivetrain.getState().Speeds))
+          .orElse(null);
+    } else {
+      shot = ShotPredictor.predict(m_robotContainer.drivetrain::getPose, () -> {
+        var state = m_robotContainer.drivetrain.getState();
+        return ChassisSpeeds.fromRobotRelativeSpeeds(state.Speeds, state.Pose.getRotation());
       });
-
-    // Get the best pose estimate from all of the cameras
-    try {
       LimelightHelpers.PoseEstimate bestPose = vision.getBestPose();
-      //Vision.FusedVisionResult fusedPose = vision.fuseFourLimelights();
-
-      // If bestPose is not null, add vision measurement to the drivetrain
-      // TODO: need to tune 0.7,0.7 values
-      /*LimelightHelpers.PoseEstimate[] poses = vision.getPoses();
-      for (LimelightHelpers.PoseEstimate pose: poses) {
-        m_robotContainer.drivetrain.addVisionMeasurement(pose.pose, pose.timestampSeconds, VecBuilder.fill(vision.getStdDev(pose),vision.getStdDev(pose),9999999));
-      }*/
       if (bestPose != null) {
-        // TODO: Do we want to just only add or reset the whole pose?
-        m_robotContainer.drivetrain.addVisionMeasurement(bestPose.pose, bestPose.timestampSeconds, VecBuilder.fill(0.7,0.7,9999999));
-        //m_robotContainer.drivetrain.addVisionMeasurement(fusedPose.pose(), fusedPose.tiemstamp(), VecBuilder.fill(0.7,0.7,9999999));
-        //m_robotContainer.drivetrain.resetPose(bestPose.pose);
+        m_robotContainer.drivetrain.addVisionMeasurement(bestPose.pose, bestPose.timestampSeconds,
+            VecBuilder.fill(0.7, 0.7, 9999999));
       }
-    } catch(Error err) {
-      System.out.println(err);
     }
-    // TODO: Printing pose
-    // System.out.println(m_robotContainer.drivetrain.getState().Pose);
+    CommandScheduler.getInstance().run();
 
     // Drives every WildBoard panel. Without this nothing on the dashboard
     // updates and no panel message is ever flushed to the browser, so the
     // Autos tab cannot arm, rescan, or report what is armed.
-    m_robotContainer.dashboard.update();
+    //m_robotContainer.dashboard.update();
     //System.out.println("dist: "+distance);
   }
 
@@ -162,6 +144,7 @@ public class Robot extends TimedRobot {
 
   @Override
   public void disabledPeriodic() {
+    if (SINGLE_TAG_MODE) return;
     // The below code is used to set the real pos of the robot from the front
     // limelight. In the competition we need to make sure
     // the limelight can see a tag when disabled

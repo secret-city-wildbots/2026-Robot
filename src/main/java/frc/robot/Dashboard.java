@@ -223,11 +223,11 @@ public class Dashboard {
     private boolean telemetryFaulted = false;
 
     private void updateTelemetry() {
-        Pose2d pose = drivetrain.getPose();
-        // getAlliance() is empty until the DS reports one, which in simulation
-        // may be never. .get() would throw here every loop.
-        boolean red = DriverStation.getAlliance().orElse(Alliance.Blue) == Alliance.Red;
-        WBfieldMap.sendPose(red ? 16.0-pose.getY() : pose.getY(), pose.getX(), pose.getRotation().getDegrees());
+        if (!Robot.SINGLE_TAG_MODE) {
+            Pose2d pose = drivetrain.getPose();
+            boolean red = DriverStation.getAlliance().orElse(Alliance.Blue) == Alliance.Red;
+            WBfieldMap.sendPose(red ? 16.0-pose.getY() : pose.getY(), pose.getX(), pose.getRotation().getDegrees());
+        }
 
         WBshooter.updateVals(shooter.getRPS(), (shooter.getLeadTemp()+shooter.getFollowTemp())/2.0);
         WBturret.updateVals(turret.getTurretDegrees(), turret.getTemp());

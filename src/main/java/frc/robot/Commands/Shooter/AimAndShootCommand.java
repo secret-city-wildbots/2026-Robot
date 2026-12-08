@@ -10,6 +10,7 @@ import edu.wpi.first.wpilibj2.command.ParallelRaceGroup;
 import edu.wpi.first.wpilibj2.command.SequentialCommandGroup;
 import edu.wpi.first.wpilibj2.command.WaitCommand;
 import frc.robot.Constants.IndexerConstants;
+import frc.robot.Robot;
 import frc.robot.Actors.Subsystems.CommandSwerveDrivetrain;
 import frc.robot.Actors.Subsystems.Shooter.Shooter;
 import frc.robot.Actors.Subsystems.Shooter.Turret;
@@ -31,7 +32,14 @@ public class AimAndShootCommand extends ParallelCommandGroup {
             //         new WaitCommand(0.6)
             // ),
 
-            new WaitCommand(0.1).andThen(new SpinAndFeedCommand(transfer, indexer, IndexerConstants.transferRPS, IndexerConstants.indexerRPS, turret::isLocked))
+            new WaitCommand(0.1).andThen(new SpinAndFeedCommand(transfer, indexer, IndexerConstants.transferRPS, IndexerConstants.indexerRPS, () -> {
+                var shot = Robot.shot;
+                if (!Robot.SINGLE_TAG_MODE) return turret.isLocked();
+                return shot != null
+                    && Math.abs(turret.getTurretAngle().minus(shot.yaw).getDegrees()) < 3.0
+                    && Math.abs(shooter.getRPS() - shot.velocity_rPs) < 3.0
+                    && Math.abs(shooter.getPos() - shot.tilt.getDegrees()) < 2.0;
+            }))
         );
         addRequirements(shooter, transfer, indexer);
     }

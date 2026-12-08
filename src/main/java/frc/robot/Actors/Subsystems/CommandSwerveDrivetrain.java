@@ -301,7 +301,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         if (mapleSimSwerveDrivetrain != null) {
             Pose2d simPose = mapleSimSwerveDrivetrain.mapleSimDrive.getSimulatedDriveTrainPose();
             m_simPosePub.set(simPose);
-            if (kSimPerfectVision) {
+            if (kSimPerfectVision && !frc.robot.Robot.SINGLE_TAG_MODE) {
                 addVisionMeasurement(simPose, Timer.getFPGATimestamp(), kSimVisionStdDevs);
             }
         }
