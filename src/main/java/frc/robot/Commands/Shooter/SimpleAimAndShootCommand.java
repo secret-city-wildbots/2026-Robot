@@ -13,26 +13,26 @@ import frc.robot.Actors.Subsystems.Indexer.Transfer;
 import frc.robot.Commands.Indexer.SpinAndFeedCommand;
 
 public class SimpleAimAndShootCommand extends ParallelCommandGroup {
-    public SimpleAimAndShootCommand(Indexer indexer, Transfer transfer, Shooter shooter, Turret turret, double hoodAngle, double rps,Supplier<Rotation2d> turretAngle) {
+    public SimpleAimAndShootCommand(Indexer indexer, Transfer transfer, Shooter shooter, Turret turret, double hoodAngle, double rps,Supplier<Rotation2d> turretAngle, double pulseTime) {
         addCommands(
             new SimpleShootCommand(shooter, turret, hoodAngle, rps, turretAngle),
-            new SpinAndFeedCommand(transfer, indexer, IndexerConstants.transferRPS, IndexerConstants.indexerRPS, turret::isLocked)
+            new SpinAndFeedCommand(transfer, indexer, IndexerConstants.transferRPS, IndexerConstants.indexerRPS, turret::isLocked, pulseTime)
         );
         addRequirements(shooter, turret);
     }
 
-    public SimpleAimAndShootCommand(Indexer indexer, Transfer transfer, Shooter shooter, Turret turret, DoubleSupplier hoodAngle, DoubleSupplier rps, Supplier<Rotation2d> turretAngle) {
+    public SimpleAimAndShootCommand(Indexer indexer, Transfer transfer, Shooter shooter, Turret turret, DoubleSupplier hoodAngle, DoubleSupplier rps, Supplier<Rotation2d> turretAngle, double pulseTime) {
         addCommands(
             new SimpleShootCommand(shooter, turret, hoodAngle, rps, turretAngle),
-            new SpinAndFeedCommand(transfer, indexer, IndexerConstants.transferRPS, IndexerConstants.indexerRPS, turret::isLocked)
+            new SpinAndFeedCommand(transfer, indexer, IndexerConstants.transferRPS, IndexerConstants.indexerRPS, turret::isLocked, pulseTime)
         );
         addRequirements(shooter, turret);
     }
 
-    public SimpleAimAndShootCommand(Indexer indexer, Transfer transfer, Shooter shooter, Turret turret, double hoodAngle, double rps,Rotation2d turretAngle, double indexerRPS) {
+    public SimpleAimAndShootCommand(Indexer indexer, Transfer transfer, Shooter shooter, Turret turret, double hoodAngle, double rps,Supplier<Rotation2d> turretAngle, double indexerRPS, double pulseTime) {
         addCommands(
-            new SimpleShootCommand(shooter, turret, hoodAngle, rps, () -> turretAngle),
-            new SpinAndFeedCommand(transfer, indexer, IndexerConstants.transferRPS, indexerRPS, turret::isLocked)
+            new SimpleShootCommand(shooter, turret, hoodAngle, rps, turretAngle),
+            new SpinAndFeedCommand(transfer, indexer, IndexerConstants.transferRPS, indexerRPS, turret::isLocked, pulseTime)
         );
         addRequirements(shooter, turret);
     }

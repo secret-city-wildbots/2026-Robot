@@ -22,6 +22,7 @@ import com.pathplanner.lib.events.EventTrigger;
 // Import WPILib Librarires
 import static edu.wpi.first.units.Units.*;
 
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -158,6 +159,7 @@ public class RobotContainer {
      */
     private SendableChooser<Command> autoBypass = null;
     private boolean dashboardArmed = false;
+    private Optional<Rotation2d> lock = Optional.empty();
     
     public RobotContainer() {
         //dashboard = new Dashboard(drivetrain, shooter, indexer, transfer, turret, intake, intakeExtension, pdh, autoChosen);
@@ -195,7 +197,7 @@ public class RobotContainer {
                 state.Speeds,
                 state.Pose.getRotation()
             );
-        }, indexer, transfer, shooter, turret));
+        }, indexer, transfer, shooter, turret, 0.0));
         new EventTrigger("Intake").onTrue(new AutoIntakeExtend(intake, intakeExtension));
         new EventTrigger("IntakeRetract").onTrue(new AutoIntakeRetract(intake, intakeExtension));
         //new EventTrigger("Intake").onTrue(Commands.print("Intaking (Trigger)"));
@@ -274,6 +276,7 @@ public class RobotContainer {
         joystick.start().and(joystick.x()).whileTrue(drivetrain.sysIdQuasistatic(Direction.kReverse));*/
         
         // reset the field-centric heading on left bumper press
+        // BUTTON 7 IS THE LEFT ONE OF LOGO
         joystick.button(7).onTrue(drivetrain.runOnce(() -> drivetrain.seedFieldCentric()));
 
         //joystick.povUp().toggleOnTrue(new LockTurret(turret));
@@ -284,7 +287,7 @@ public class RobotContainer {
         //drivetrain.registerTelemetry(logger::telemeterize);
         joystick.leftBumper().toggleOnTrue(new IntakeSequence(intake, intakeExtension));
 
-        joystick.leftTrigger(0.4).whileTrue(Commands.runEnd(
+        /*joystick.leftTrigger(0.4).whileTrue(Commands.runEnd(
             () -> {
                 if (intakeExtension.getPos() > 50) {
                     intakeExtension.setIntakePos(IntakeConstants.jostleDegree);
@@ -295,58 +298,81 @@ public class RobotContainer {
                     intakeExtension.setIntakePos(IntakeConstants.maxDegree);
                 }
             }
-        ));
+        ));*/
 
     //3,14
     //5.14
 
         joystick.rightBumper().whileTrue(new SimpleAimAndShootCommand(indexer, transfer, shooter, turret,
             14,
-            27,
-            () -> new Rotation2d(0.25)
+            24,
+            () -> new Rotation2d(0.25),
+            20.0,
+            0.0
         ));
 
         joystick.rightTrigger(0.1).whileTrue(Commands.run(() -> {
-                RobotContainer.shotSpeed = ((joystick.getRightTriggerAxis() > 0.85) ? 55 : ((joystick.getRightTriggerAxis() > 0.5) ? 45 : 35));
-                //System.out.println(RobotContainer.shotSpeed);
+                RobotContainer.shotSpeed = ((joystick.getRightTriggerAxis() > 0.8) ? 80 : ((joystick.getRightTriggerAxis() > 0.45) ? 75 : 65));
+                System.out.println(RobotContainer.shotSpeed);
         }));
+
+        /*joystick.rightTrigger(0.2).and(joystick.y().negate())
+        .and(joystick.x().negate())
+        .and(joystick.a().negate())
+        .and(joystick.b().negate()).whileTrue(Commands.run(() -> {
+            if (lock.isPresent()) turret.setTargetAngle(this.lock.get().minus(drivetrain.getPose().getRotation()));
+        }, turret));*/
+
+        joystick.rightTrigger(0.2).and(() -> this.lock.isPresent()).whileTrue(new SimpleAimAndShootCommand(indexer, transfer, shooter, turret,
+            () -> 40,
+            () -> RobotContainer.shotSpeed,
+            () -> this.lock.get().minus(drivetrain.getPose().getRotation()),
+            0.0
+        ));
 
         joystick.rightTrigger(0.2).and(joystick.y()).whileTrue(new SimpleAimAndShootCommand(indexer, transfer, shooter, turret,
             () -> 40,
             () -> RobotContainer.shotSpeed,
-            () -> new Rotation2d()
+            () -> (this.lock.isPresent()) ? this.lock.get().minus(drivetrain.getPose().getRotation()):new Rotation2d(),
+            0.0
         ));
 
         joystick.rightTrigger(0.2).and(joystick.a()).whileTrue(new SimpleAimAndShootCommand(indexer, transfer, shooter, turret,
             () ->40,
             () -> RobotContainer.shotSpeed,
-            () -> new Rotation2d(Math.PI)
+            () -> (this.lock.isPresent()) ? this.lock.get().minus(drivetrain.getPose().getRotation()):new Rotation2d(Math.PI),
+            0.0
         ));
 
         joystick.rightTrigger(0.2).and(joystick.b()).whileTrue(new SimpleAimAndShootCommand(indexer, transfer, shooter, turret,
             () -> 40,
             () -> RobotContainer.shotSpeed,
-            () -> new Rotation2d(-Math.PI/2)
+            () -> (this.lock.isPresent()) ? this.lock.get().minus(drivetrain.getPose().getRotation()):new Rotation2d(-Math.PI/2),
+            0.0
         ));
 
         joystick.rightTrigger(0.2).and(joystick.x()).whileTrue(new SimpleAimAndShootCommand(indexer, transfer, shooter, turret,
             () -> 40,
             () -> RobotContainer.shotSpeed,
-            () -> new Rotation2d(Math.PI/2)
+            () -> (this.lock.isPresent()) ? this.lock.get().minus(drivetrain.getPose().getRotation()):new Rotation2d(Math.PI/2),
+            0.0
         ));
 
         joystick.leftTrigger(0.3).whileTrue(new SimpleAimAndShootCommand(indexer, transfer, shooter, turret, 
             () -> 40, 
-            () -> 13.5*Math.pow(0.15/Robot.humanDist,0.5)+16.5,
-            () -> 
-                new Rotation2d(-Robot.humanAngle/180*Math.PI)
-            
+            () -> Math.min(13.5*Math.pow(0.15/Robot.humanDist,0.5)+16.5,50.0),
+            () -> new Rotation2d(-Robot.humanAngle/180*Math.PI),
+            0.0
         ));
 
 
         LimelightHelpers.setPipelineIndex("limelight-front", 2);
 
-        joystick.povUp().whileTrue(Commands.run(() -> turret.setTargetAngle(new Rotation2d().minus(drivetrain.getPose().getRotation())), turret));
+        joystick.povUp().whileTrue(Commands.run(() -> this.lock = Optional.of(drivetrain.getPose().getRotation())));
+
+        joystick.povDown().whileTrue(Commands.run(() -> this.lock = Optional.empty()));
+
+        //joystick.povUp().whileTrue(Commands.run(() -> turret.setTargetAngle(new Rotation2d().minus(drivetrain.getPose().getRotation())), turret));
 
         /*joystick.rightTrigger(0.2).and(joystick.povLeft()).whileTrue(new SimpleAimAndShootCommand(indexer, transfer, shooter, turret,
             40,

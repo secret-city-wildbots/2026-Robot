@@ -41,11 +41,11 @@ public class Indexer extends SubsystemBase {
         this.motor2.applyConfig();
         this.motor.slot0TFX.kV = 0.011;
         this.motor2.slot0TFX.kV = 0.011;
-        this.motor.pid(0.15, 0.0, 0.0); // Setup the indexer PID
+        this.motor.pid(0.2, 0.0, 0.0); // Setup the indexer PID
         this.motor2.pid(0.01, 0.0, 0.0); // Setup the roller bed PID
 
         //mecanum curlim
-        this.motor.curlim.SupplyCurrentLimit = 30;
+        this.motor.curlim.SupplyCurrentLimit = 40;
         this.motor.curlim.SupplyCurrentLimitEnable = true;
         this.motor.motorTFX.getConfigurator().apply(this.motor.curlim);
 

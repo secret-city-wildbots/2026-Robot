@@ -2,6 +2,7 @@ package frc.robot.Commands.Indexer;
 
 import java.util.function.Supplier;
 
+import edu.wpi.first.wpilibj.Timer;
 // Import WPILib Commands
 import edu.wpi.first.wpilibj2.command.Command;
 
@@ -22,6 +23,10 @@ public class SpinAndFeedCommand extends Command {
 
     private final Supplier<Boolean> isLocked;
 
+    private Timer pulseTimer;
+    private boolean pulse = true;
+    private double pulseTime;
+
     /**
      * Creates and sets up the SpinFuelCommand
      * 
@@ -36,7 +41,8 @@ public class SpinAndFeedCommand extends Command {
         Indexer indexer,
         double transferRPS,
         double indexerRPS,
-        Supplier<Boolean> isLocked
+        Supplier<Boolean> isLocked,
+        double pulseTime
         ) {
         // Set the subystems
         this.transfer = transfer;
@@ -46,6 +52,8 @@ public class SpinAndFeedCommand extends Command {
         this.transferRPS = transferRPS;
         this.indexerRPS = indexerRPS;
         this.isLocked = isLocked;
+        this.pulseTimer = new Timer();
+        this.pulseTime = pulseTime;
 
         // Add subsystem requirements
         addRequirements(transfer, indexer);
@@ -53,6 +61,8 @@ public class SpinAndFeedCommand extends Command {
 
     @Override
     public void initialize() {
+        pulseTimer.reset();
+        pulseTimer.start();
         // Start the transfer motor and reset the timer
     }
 
@@ -60,10 +70,14 @@ public class SpinAndFeedCommand extends Command {
     public void execute() {
         if (this.isLocked.get()) {
             transfer.setRPS(transferRPS);
-            indexer.setRPS(indexerRPS, IndexerConstants.rollerRPS);
+            indexer.setRPS((pulse) ? indexerRPS:0.0, IndexerConstants.rollerRPS);
         } else {
             transfer.setRPS(0.0);
             indexer.setRPS(0.0, 0.0);
+        }
+        if (pulseTime > 0.0 && pulseTimer.get() > ((pulse) ? pulseTime:0.3)) {
+            pulseTimer.reset();
+            pulse = !pulse;
         }
     }
 

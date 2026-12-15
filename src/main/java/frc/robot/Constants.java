@@ -25,8 +25,8 @@ public final class Constants {
   public static class RobotConstants {
     // Robot loop time
     public static final int loopTime_ms = 20;
-    public static final int motorCurLim = 15;
-    public static final int motorImpCurLim = 35;
+    public static final int motorCurLim = 10;
+    public static final int motorImpCurLim = 30;
     public static final int driveCurLim = 20;
   }
 
@@ -47,7 +47,7 @@ public final class Constants {
     public static final double minDegree = 25.0;
     public static final double jostleDegree = 60;
     public static final double maxDegree = 122;
-    public static final int intake_rps = 50;
+    public static final int intake_rps = 40;
   }
 
   public static class IndexerConstants {
@@ -60,9 +60,9 @@ public final class Constants {
     public static final int bpsBeamBreakPort = 3; // TODO: Find which port it lives on
 
     // Properties
-    public static final int transferRPS = 70;
+    public static final int transferRPS = 60;
     public static final int rollerRPS = 35;
-    public static final int indexerRPS = 15; //?
+    public static final int indexerRPS = 35; //?
     public static final double spinupTime = 0.1;
   }
 

@@ -21,7 +21,7 @@ import frc.robot.Commands.Indexer.SpinAndFeedCommand;
 public class AimAndShootCommand extends ParallelCommandGroup {
     public AimAndShootCommand(
         Supplier<Pose2d> robotPoseSupplier,
-        Supplier<ChassisSpeeds> robotVelSupplier,Indexer indexer, Transfer transfer, Shooter shooter, Turret turret) {
+        Supplier<ChassisSpeeds> robotVelSupplier,Indexer indexer, Transfer transfer, Shooter shooter, Turret turret, double pulseTime) {
         addCommands(
             new AimAtHubCommand(shooter, robotPoseSupplier, robotVelSupplier),
             
@@ -31,7 +31,7 @@ public class AimAndShootCommand extends ParallelCommandGroup {
             //         new WaitCommand(0.6)
             // ),
 
-            new WaitCommand(0.1).andThen(new SpinAndFeedCommand(transfer, indexer, IndexerConstants.transferRPS, IndexerConstants.indexerRPS, turret::isLocked))
+            new WaitCommand(0.1).andThen(new SpinAndFeedCommand(transfer, indexer, IndexerConstants.transferRPS, IndexerConstants.indexerRPS, turret::isLocked, pulseTime))
         );
         addRequirements(shooter, transfer, indexer);
     }
