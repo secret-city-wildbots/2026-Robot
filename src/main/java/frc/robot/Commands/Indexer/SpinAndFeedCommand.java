@@ -1,5 +1,6 @@
 package frc.robot.Commands.Indexer;
 
+import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
 
 // Import WPILib Commands
@@ -21,6 +22,7 @@ public class SpinAndFeedCommand extends Command {
     private final double indexerRPS;
 
     private final Supplier<Boolean> isLocked;
+    private final DoubleSupplier speedScale; // 1.0 = full feed speed
 
     /**
      * Creates and sets up the SpinFuelCommand
@@ -38,6 +40,18 @@ public class SpinAndFeedCommand extends Command {
         double indexerRPS,
         Supplier<Boolean> isLocked
         ) {
+        this(transfer, indexer, transferRPS, indexerRPS, isLocked, () -> 1.0);
+    }
+
+    /** Same, with the feed speed scaled by speedScale (0-1), read every loop. */
+    public SpinAndFeedCommand(
+        Transfer transfer,
+        Indexer indexer,
+        double transferRPS,
+        double indexerRPS,
+        Supplier<Boolean> isLocked,
+        DoubleSupplier speedScale
+        ) {
         // Set the subystems
         this.transfer = transfer;
         this.indexer = indexer;
@@ -46,6 +60,7 @@ public class SpinAndFeedCommand extends Command {
         this.transferRPS = transferRPS;
         this.indexerRPS = indexerRPS;
         this.isLocked = isLocked;
+        this.speedScale = speedScale;
 
         // Add subsystem requirements
         addRequirements(transfer, indexer);
@@ -59,8 +74,11 @@ public class SpinAndFeedCommand extends Command {
     @Override
     public void execute() {
         if (this.isLocked.get()) {
-            transfer.setRPS(transferRPS);
-            indexer.setRPS(indexerRPS, IndexerConstants.rollerRPS);
+            double s = speedScale.getAsDouble();
+            if (!Double.isFinite(s)) s = 1.0;
+            s = Math.max(0.1, Math.min(1.0, s));
+            transfer.setRPS(transferRPS * s);
+            indexer.setRPS(indexerRPS * s, IndexerConstants.rollerRPS * s);
         } else {
             transfer.setRPS(0.0);
             indexer.setRPS(0.0, 0.0);

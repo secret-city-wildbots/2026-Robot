@@ -48,6 +48,9 @@ public class ShotPredictor {
         public Translation2d robotPos;
         public Rotation2d robotRot;
         public ChassisSpeeds robotVel;
+        // False when the turret can face the target but the hood/flywheel can't reach its height:
+        // keep aiming the turret, but don't spin up or feed.
+        public boolean reachable = true;
     }
 
     /**
@@ -121,9 +124,11 @@ public class ShotPredictor {
 
     public static Shot predictRelative(SingleTagVision.AimPoint target, ChassisSpeeds robotVelocity) {
         double z = target.position().getZ();
-        if (target.useMeasuredHeight() && (!Double.isFinite(z) || z < 0)) return null;
-        return predictRelative(target.position().toTranslation2d(), robotVelocity,
-            target.useMeasuredHeight() ? z - HUB_OPENING_HEIGHT_METERS : 0);
+        boolean badHeight = target.useMeasuredHeight() && (!Double.isFinite(z) || z < 0);
+        Shot shot = predictRelative(target.position().toTranslation2d(), robotVelocity,
+            target.useMeasuredHeight() && !badHeight ? z - HUB_OPENING_HEIGHT_METERS : 0);
+        if (shot != null && badHeight) shot.reachable = false;
+        return shot;
     }
 
     /** Uses the WVROX hub calibration with tag-relative geometry, not a field pose. */
@@ -156,8 +161,12 @@ public class ShotPredictor {
             double adjustedRise = hubRiseWithoutGravity + heightDelta;
             hoodDegrees = Math.toDegrees(Math.atan2(d, adjustedRise));
             rps *= Math.hypot(d, adjustedRise) / Math.hypot(d, hubRiseWithoutGravity);
-            if (hoodDegrees < ShooterConstants.minDegree || hoodDegrees > ShooterConstants.maxDegree
-                    || rps > MAX_OFFSET_FLYWHEEL_RPS) return null;
+            if (!Double.isFinite(hoodDegrees) || hoodDegrees < ShooterConstants.minDegree
+                    || hoodDegrees > ShooterConstants.maxDegree || rps > MAX_OFFSET_FLYWHEEL_RPS) {
+                shot.reachable = false;
+                hoodDegrees = MathUtil.clamp(hoodDegrees, ShooterConstants.minDegree, ShooterConstants.maxDegree);
+                if (!Double.isFinite(rps)) rps = 0;
+            }
         }
         shot.tilt = Rotation2d.fromDegrees(hoodDegrees);
         shot.velocity_rPs = rps;

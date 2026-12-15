@@ -20,6 +20,8 @@ import edu.wpi.first.math.util.Units;
 import frc.robot.Utils.LimelightHelpers;
 import frc.robot.Utils.ShotPredictor;
 import frc.robot.Utils.SingleTagVision;
+import edu.wpi.first.math.geometry.Pose2d;
+import java.util.Optional;
 import frc.robot.Utils.ShotPredictor.Shot;
 import frc.robot.Actors.Vision;
 import frc.robot.Constants.TurretConstants;
@@ -82,10 +84,54 @@ public class Robot extends TimedRobot {
   public void robotPeriodic() {
     // Publish this loop's shot before commands run so a lost tag stops feeding immediately.
     if (SINGLE_TAG_MODE) {
-      shot = singleTagVision.readTarget()
-          .map(target -> ShotPredictor.predictRelative(target,
+      var seen = singleTagVision.readTarget();
+      var drivetrain = m_robotContainer.drivetrain;
+      Pose2d poseNow = drivetrain.getState().Pose;
+      double now = edu.wpi.first.wpilibj.Timer.getFPGATimestamp();
+      // When no camera sees the tag, keep aiming at the last aim point (same offsets), carried along
+      // with the robot's odometry so it stays put on the floor while the robot drives and turns.
+      Optional<SingleTagVision.AimPoint> target;
+      if (seen.isPresent()) {
+        double capture = singleTagVision.getLastCaptureSeconds();
+        Pose2d poseAtCapture = Double.isFinite(capture)
+            ? drivetrain.samplePoseAt(capture).orElse(poseNow) : poseNow;
+        m_robotContainer.tagMemory.remember(seen.get(), poseAtCapture, now);
+        target = seen;
+      } else {
+        target = m_robotContainer.tagMemory.recall(poseNow);
+      }
+      shot = target
+          .map(t -> ShotPredictor.predictRelative(t,
               m_robotContainer.drivetrain.getState().Speeds))
           .orElse(null);
+      // False = no tag/out of range, or the turret is aimed but the hood/flywheel can't reach that height.
+      edu.wpi.first.wpilibj.smartdashboard.SmartDashboard.putBoolean("Single Tag/Shot Reachable",
+          shot != null && shot.reachable);
+      // The reason Shot Reachable is what it is.
+      String status = seen.isPresent() || target.isEmpty()
+          ? singleTagVision.getStatus()
+          : String.format("Remembered tag, last seen %.1f s ago (%s)", m_robotContainer.tagMemory.ageSeconds(now),
+              singleTagVision.getStatus());
+      double distance = target
+          .map(t -> t.position().toTranslation2d().minus(TurretConstants.turretPos).getNorm())
+          .orElse(-1.0);
+      if (target.isPresent()) {
+        if (shot == null) {
+          status = String.format("Out of range: %.2f m from turret (shoots 1.00-5.14 m) - %s", distance, status);
+        } else if (!shot.reachable) {
+          status = "Turret aimed, but hood/flywheel can't reach that height - " + status;
+        } else {
+          status = "Ready - " + status;
+        }
+      }
+      edu.wpi.first.wpilibj.smartdashboard.SmartDashboard.putString("Single Tag/Status", status);
+      edu.wpi.first.wpilibj.smartdashboard.SmartDashboard.putNumber("Single Tag/Distance (m)", distance);
+      // What height the shot is going for: "Hub opening" (1.83 m above the floor at the tag) or the
+      // measured tag point. Aim At Tag Center only matters while Right, Up and Depth are all 0.
+      edu.wpi.first.wpilibj.smartdashboard.SmartDashboard.putString("Single Tag/Aiming At",
+          target.isEmpty() ? "No tag" : target.get().useMeasuredHeight() ? "Tag point" : "Hub opening");
+      edu.wpi.first.wpilibj.smartdashboard.SmartDashboard.putNumber("Single Tag/Aim Height (m)",
+          target.map(t -> t.useMeasuredHeight() ? t.position().getZ() : 1.8288).orElse(-1.0));
     } else {
       shot = ShotPredictor.predict(m_robotContainer.drivetrain::getPose, () -> {
         var state = m_robotContainer.drivetrain.getState();

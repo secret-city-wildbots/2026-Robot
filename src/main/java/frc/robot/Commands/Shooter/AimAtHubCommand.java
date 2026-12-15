@@ -49,7 +49,7 @@ public class AimAtHubCommand extends Command {
     @Override
     public void execute() {
         Shot shot = Robot.shot;
-        if (shot == null) {
+        if (shot == null || !shot.reachable) {
             shooter.setRPS(0);
             return;
         }

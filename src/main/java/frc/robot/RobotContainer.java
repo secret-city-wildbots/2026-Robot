@@ -47,6 +47,7 @@ import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine.Direction;
 // Import Custom TunerConstants
 import frc.robot.generated.TunerConstants;
 import frc.robot.Utils.JoystickScaler;
+import frc.robot.Utils.TagMemory;
 import frc.robot.Constants.IntakeConstants;
 // Import subystems
 import frc.robot.Actors.Subsystems.CommandSwerveDrivetrain;
@@ -87,9 +88,8 @@ public class RobotContainer {
     private final SwerveRequest.FieldCentric drive = new SwerveRequest.FieldCentric()
         .withDeadband(MaxSpeed * 0.1).withRotationalDeadband(MaxAngularRate * 0.1) // Add a 10% deadband
         .withDriveRequestType(DriveRequestType.OpenLoopVoltage); // Use open-loop control for drive motors
-    private final SwerveRequest.RobotCentric singleTagDrive = new SwerveRequest.RobotCentric()
-        .withDeadband(MaxSpeed * 0.1).withRotationalDeadband(MaxAngularRate * 0.1)
-        .withDriveRequestType(DriveRequestType.OpenLoopVoltage);
+    // Last aim point, kept in odometry so single-tag mode can keep shooting after the tag is lost
+    public final TagMemory tagMemory = new TagMemory();
     private final SwerveRequest.SwerveDriveBrake brake = new SwerveRequest.SwerveDriveBrake();
     private final SwerveRequest.PointWheelsAt point = new SwerveRequest.PointWheelsAt();
 
@@ -239,9 +239,9 @@ public class RobotContainer {
                         y = shotSmoothingy.calculate(y * 0.3);
                         omega = shotSmoothingh.calculate(-JoystickScaler.scaleStrafe(inputH) * MaxAngularRate * 0.5);
                     }
-                    return Robot.SINGLE_TAG_MODE
-                        ? singleTagDrive.withVelocityX(x).withVelocityY(y).withRotationalRate(omega)
-                        : drive.withVelocityX(x).withVelocityY(y).withRotationalRate(omega);
+                    // Field-centric in every mode: it only needs the gyro, not a vision pose.
+                    // Zero it with the D-pad left (below) while the robot faces away from you.
+                    return drive.withVelocityX(x).withVelocityY(y).withRotationalRate(omega);
                 }
             })
         );
@@ -286,10 +286,13 @@ public class RobotContainer {
         joystick.start().and(joystick.y()).whileTrue(drivetrain.sysIdQuasistatic(Direction.kForward));
         joystick.start().and(joystick.x()).whileTrue(drivetrain.sysIdQuasistatic(Direction.kReverse));*/
         
-        // reset the field-centric heading on left bumper press
-        if (!Robot.SINGLE_TAG_MODE) {
-            joystick.povLeft().onTrue(drivetrain.runOnce(() -> drivetrain.seedFieldCentric()));
-        }
+        // Reset the field-centric heading on D-pad left: the way the robot faces becomes "forward".
+        // This also resets the odometry heading, so move the remembered tag point over with it.
+        joystick.povLeft().onTrue(drivetrain.runOnce(() -> {
+            Pose2d before = drivetrain.getState().Pose;
+            drivetrain.seedFieldCentric();
+            tagMemory.reanchor(before, new Pose2d(before.getTranslation(), drivetrain.getOperatorForwardDirection()));
+        }));
 
         //joystick.povUp().toggleOnTrue(new LockTurret(turret));
 
